@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#bfe9ff">
+<title>Las comunidades autónomas de España</title>
+<style>
+:root {
+--ink: #1d3557;
+--land: #fff6dc;
+--border: #8a7a5c;
+--ok: #2fbf71;
+--bad: #ef476f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+background: linear-gradient(#c9ecff, #8fd3f4) fixed;
+color: var(--ink);
+-webkit-tap-highlight-color: transparent;
+touch-action: manipulation;
+-webkit-user-select: none; user-select: none;
+}
+.app {
+min-height: 100vh; min-height: 100dvh;
+max-width: 1200px; margin: 0 auto;
+padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+display: flex; flex-direction: column; gap: 8px;
+}
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: clamp(17px, 3vw, 26px); margin: 0; flex: 1; line-height: 1.15; }
+.counter {
+font-weight: 800; font-size: 16px; background: #fff; border-radius: 999px;
+padding: 6px 12px; white-space: nowrap; box-shadow: 0 2px 0 rgba(29,53,87,.15);
+}
+.iconbtn {
+border: 0; background: #fff; border-radius: 999px; width: 38px; height: 38px;
+font-size: 18px; cursor: pointer; box-shadow: 0 2px 0 rgba(29,53,87,.15);
+}
+.dots { display: flex; gap: 5px; flex-wrap: wrap; min-height: 14px; }
+.dot {
+width: 14px; height: 14px; border-radius: 50%;
+background: rgba(255,255,255,.65); border: 2px solid rgba(29,53,87,.18);
+transition: background .3s, transform .3s;
+}
+.dot.now { border-color: var(--ink); transform: scale(1.25); background: #fff; }
+.dot.ok { background: var(--ok); border-color: #1f8f52; }
+.dot.miss { background: #ffa62b; border-color: #c97700; }
+.main { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.mapwrap { display: flex; justify-content: center; }
+#map { width: 100%; height: auto; max-height: 50vh; max-height: 50dvh; display: block; }
+.region {
+fill: var(--land); stroke: var(--border); stroke-width: 1.3; stroke-linejoin: round;
+transition: fill .45s;
+}
+.region.done { fill: var(--c); }
+.region.target {
+fill: #ff8a1f; stroke: #7a2e00; stroke-width: 2.6;
+animation: glow .7s ease-in-out infinite alternate;
+}
+@keyframes glow { from { fill: #ff7a00; } to { fill: #ffc531; } }
+.inset { fill: rgba(255,255,255,.28); stroke: rgba(29,53,87,.45); stroke-width: 1.5; stroke-dasharray: 7 6; }
+.city { fill: #9aa7b5; stroke: #5b6b7c; stroke-width: 1; }
+.citylabel { font-size: 13px; fill: #4d6076; font-weight: 600; }
+.label {
+font-size: 19px; font-weight: 800; fill: var(--ink);
+stroke: #fff; stroke-width: 4.5px; stroke-linejoin: round; paint-order: stroke;
+text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+animation: pop .45s ease-out;
+}
+@keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+#ping {
+fill: none; stroke: #d62828; stroke-width: 4; pointer-events: none;
+transform-box: fill-box; transform-origin: center;
+animation: ping 1.4s ease-out infinite;
+}
+@keyframes ping { from { transform: scale(.75); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
+.panel { display: flex; flex-direction: column; gap: 8px; }
+.prompt { font-size: clamp(16px, 2.6vw, 21px); font-weight: 800; margin: 0; text-align: center; }
+.answers { display: grid; gap: 9px; }
+.answer {
+font: inherit; font-weight: 800; font-size: clamp(16px, 2.4vw, 20px); color: var(--ink);
+background: #fff; border: 3px solid #cfe3ee; border-radius: 16px;
+padding: 10px 12px; min-height: 48px; cursor: pointer;
+box-shadow: 0 4px 0 #b9d2e0; transition: transform .08s, box-shadow .08s, background .2s;
+}
+.answer:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9d2e0; }
+.answer.ok { background: var(--ok); border-color: #1f8f52; box-shadow: 0 4px 0 #1f8f52; color: #fff; }
+.answer.bad {
+background: #ffe1e8; border-color: var(--bad); box-shadow: 0 4px 0 #f3a6b8; color: #b3214a;
+animation: shake .35s; cursor: default;
+}
+@keyframes shake {
+20% { transform: translateX(-7px); } 40% { transform: translateX(7px); }
+60% { transform: translateX(-5px); } 80% { transform: translateX(5px); }
+}
+.feedback { min-height: 26px; text-align: center; font-weight: 800; font-size: 18px; margin: 0; }
+.feedback.ok { color: #14804a; }
+.feedback.bad { color: #b3214a; }
+.overlay {
+position: fixed; inset: 0; background: rgba(29,53,87,.5);
+display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10;
+}
+.overlay[hidden] { display: none; }
+.card {
+background: #fff; border-radius: 26px; padding: 26px 22px; max-width: 440px; width: 100%;
+text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.25);
+}
+.card .big { font-size: 64px; line-height: 1; }
+.card h2 { font-size: 28px; margin: 12px 0 8px; }
+.card p { font-size: 18px; margin: 0 0 18px; line-height: 1.4; }
+.go {
+font: inherit; font-weight: 800; font-size: 21px; color: #fff; background: #ff7a00;
+border: 0; border-radius: 18px; padding: 14px 30px; cursor: pointer; box-shadow: 0 5px 0 #c25700;
+}
+.go:active { transform: translateY(4px); box-shadow: 0 1px 0 #c25700; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 11; }
+.confetti i {
+position: absolute; top: -20px; width: 11px; height: 16px; border-radius: 3px;
+animation: fall linear forwards;
+}
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+@media (min-width: 820px) and (min-aspect-ratio: 5/4) {
+.main { flex-direction: row; align-items: center; gap: 22px; }
+.mapwrap { flex: 1.9; min-width: 0; }
+#map { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
+.panel { flex: 1; max-width: 380px; gap: 12px; }
+.answers { gap: 12px; }
+.answer { min-height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+.region.target, #ping, .answer.bad, .label { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>🗺️ Las comunidades autónomas</h1>
+<span class="counter" id="counter" aria-label="Progreso">1 / 17</span>
+<button class="iconbtn" id="mute" type="button" aria-label="Sonido">🔊</button>
+</header>
+<div class="dots" id="dots" aria-hidden="true"></div>
+<div class="main">
+<div class="mapwrap">
+<svg id="map" viewBox="0 0 1000 834" role="img" aria-label="Mapa de España con sus comunidades autónomas">
+<rect class="inset" x="10" y="698" width="240" height="130" rx="12"/>
+<g id="regions"></g>
+<g id="cities"></g>
+<circle id="ping" r="0" visibility="hidden"/>
+<g id="labels"></g>
+</svg>
+</div>
+<div class="panel">
+<p class="prompt">¿Cómo se llama la comunidad que parpadea?</p>
+<div class="answers" id="answers"></div>
+<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+</div>
+</div>
+</div>
+<div class="overlay" id="overlay">
+<div class="card">
+<div class="big" id="ovIcon">🗺️</div>
+<h2 id="ovTitle">Las comunidades autónomas</h2>
+<p id="ovText">Mira la comunidad que parpadea en el mapa y elige su nombre. ¡Acierta las 17 para ganar!</p>
+<button class="go" id="ovBtn" type="button">¡Empezar!</button>
+</div>
+</div>
+<div class="confetti" id="confetti" hidden></div>
+<script>
+const MAP={regions:[],cities:[{"name":"Ceuta","x":296,"y":758},{"name":"Melilla","x":468,"y":814}]};
+function R(id,name,short,d,lx,ly,r,a,b,c,e){MAP.regions.push({id,name,short,d,lx,ly,r,bbox:[a,b,c,e]});}
+R("01","Andalucía","Andalucía","M318,491l2,1,0,2,9,1,2,7,11,4,0,1,6,3,2,4,2-1,4,3,4,6,12,5,1,0,0-4,1-1,7,1,18,2,4-1,2-4,3-1,13,3,1-5,3,0,1,4,6,1,5-4,0-3,4-1,3,2,10,2,6-4,4,7,1-4,2-2,4,0,2,2,7-6,1-2,7,4,6-2,2,2-1,7,7,2,0,9,3,1,0,2-1,5,0,3-7,9,9,5,6,1,3,2,4,6,5,5,4-1,1,2,6,1,2-1,1,1-1,2-1,6,1,5-1,2,2,8,10,16,2,2,0-2,5,1,8,6-3,2-3,5-6,7-4,15-3,7-1,5-2,0-2,4-2,0-1,5-4,3,0,3-3,2-1,2-5,2-8-10-5-2-4,3-4-2,1,1-1-1-6,2-4,8-6,4-5,0-3-2-3,1-5-5-4,1-20-2-6,2-6,4-4,0-3-3-2,1-4-3-4,0-5,3-2-2-1,1-5-3-8,3-8-2-3,2-6,1-15-1-1,2,0-1-7,12-7,2-3,6-7,2-12-2-7,4-5,1-7,3-3,4-2,6-5,8-2,7-2,0,1,0-2-3-3,1-2,3,1,2,0-2-1,5,2,2-14,6-3-5-2-1-3,1-3-3-2,1-8-10-9,0-5-9-3-2-3-6-2-3-5-12-2,0,2-2-1,1,2,0-1,1,2,2,0,3,2,1,4-6-2,0-1,1-2,1-1-2,2,0,0-6-2,2,1-2-2,1-2-4-2,1,1-1-1,0,0,1-1-2-1,2-3-2-3-10,7-5-4-2-4-9-5-7-29-18,0,1,7,5-7-5-9-4-16,0-8,3-2-1-2-6,1-2-1-4,0-7-2-2,1-1-1-6-3-4-1-3,1,0,0-5,1,1,3-6,0-1,2-8,7-5,3-5,3-8-2-3,5-2,5,0,1,0-1-3,2-1,3,3,4-1,1-7,3-5-1-1,2-4,6,3,4,0-1,5,3,1,1,2,10-1,3,4-1,3,3,0,5,2,2-4,0-1,3,0,3,1,1,4,4,2,7,2,1,2,5-4,12-1,1-5,2-2-1-4,3-2,0-2,2-2,7-1,2-1,2,1,1,3-1-2,0,2-3,2,1,4,1,1,6-6,3,1,1-2,3-1,1-7-2-7-2-2,1-3-2-2,1-4,4-3,3,0,0-2,4-3,1-3,2,0-1-1,2-3,4,1,1-3,5-4,1,0,0-1,2,0,0-1,1-1-1-3,6,1z",339,605,78,139,491,563,747);
+R("02","Aragón","Aragón","M627,97l1,0-1,0,2,3,3,0,5,5,0,3,2-1,1,3,2-1,2-3,5,3,3-1,6-5,9,6,2-1,4,8,3,0,0,2,3,1,3-2,3,1,2-2,3,0,3-2,6,2,0,2,3,2,4-5,5,3,12,0,0-1,5,1,3,3,0,4,5,1-2,7-2,1,2,2-4,1,4,10-1,2,3,1-2,2,2,1-5,12,1,3-1,1,0,4-4,8,1,1-1,3-1-1-1,0-1,3-1-1-2,3,3,2-1,0,0,3,1,1-2,2-2,0,0,3-2,0-3,2-1,3-5,1,0,2-1,0-4,6,2,4,0,3,5,0,2,5-4,5-4,1,1,3-2,5,3,4-1,2,2,5,0,4-4,1-2,7-3,0-1,2-2-1-1,1,0,4,1,1,1,2-1,1,5,2-2,1,3,4-4,8,3,6-4,3,0,2-4,1,0,2-1-1,0,2-3,0-5,3-2,0,0-3-6,0-5-3-1-3-1,0-3,1-2,2-1,6-5,3-1-2-4,2,1,5,5,0,0,9,1,1,1,3-6,3,5,5,0,2-4,2-2,4-2-1,0,2,1,2-3,2-5,2-4-2-2,10-4,4,1,3-1-1-4,3-5,0-2,4-4,2,0,5,3,4-5,4-3-3,0-5-1-3-1,0-4-2-8,1-1,1-2-1-1-4,5-2,1-2-5-5-7-1,0-2-3-3-1-4-2,3,0,4-2,1-6-1-1,0,1-5-3,1-2-2-2,1-11-11-2,3-1-2,2-2-6-7-2,0,1-1,1-1,3-4,4-2-1-6,2-4,5,2,4-3-1-1,2-7-2-5,2-2-1-5-5-6,0-6-13-14-10-5-2-3-6,2-2-2-5-1-2-10,1-6,3-3,1-6,5,2-1,3,1,1,7-2-1-2,0-3-2-2,1-6-2-5,5,0,5-6,3,0,0-2,2-1,1-3-3-1,0-2-3-3,2-4,1-2-3-5-1-7,2-1-1-1,1,1,5,0,4,3,4,0,7,4,11,0,5-9,3-3-1-2-3-1-1-3-2-2,0-5-2-3,2-5,0-2,5-6-2-2,1-5,5-5-1-4,1-3,3,1,2,0,0-3,3-2-1-1,1,0,1-4,7,1,1-6,6-1,2-3,2,0,0-1,2,0,1-3,0-5,3-2-1-3z",624,242,68,524,97,736,386);
+R("03","Principado de Asturias","Asturias","M260,27l1,2,3,1-1,2,3,2,6,2-2,0,2,2,4-1,9,1,6-1,1,3,7-1,6,6,7-1,6,2,8,0,16,5,13,1,1,2-2,1,0,2,1,1,0,5-2,1-1-2-3-1-2,3-7,1,1,2-2,5-7,0-2-4-3-1-4,2-2,4-6-1-2,8-3-2-5,3-5,1-6-2-2,5-6-1-1,3-6,0-8-3-3,1-3,7-2,1-8-3-3-2-2-5-3,1-4-2-1,4-3,1-3-2-3,0-1,3-4-2-3,0-2-2-3,2,0,2-1,0-1,2-4,0,0,2,3,1,0,2-8,3-7-2-6,1-3,3,0-1-5-2,0-4-2-3-3,0-3-4-1,4-2-3,1-2,1,1,0-2,2-3,1,1,7-4,0-2-3-5-1,4-6,2-1-3,1-4-3,0,0-2-1,1-3-3,0-5-3,0-2-3,0-4-4-2,1-3,5,0,1-2,3-3,2-7,3,0,4-2,7,1,1,1,3-1,3,1,7-2,2,2,5,1,4,0,1-2,2,1,6,0,7-2,1-2,3,2,1,0,0,1,2,0,3,1,7-3,2,1,3,0,3-3,0-1,3-1z",260,59,25,163,27,356,100);
+R("04","Islas Baleares","Baleares","M912,375l-4,4-2-1-2,3-2-1,2,5,7-3-1,0,1,2-2,2-4,1,1,5,9,5,5-3,2-3,6,4,2,0-1,2,2,1-2,1,0,5-1,0,0,2-3,0-1,4,2,1-6,3-2,5-2,7-1-1-1,5-2,0,1,1-3,1-1,3-2-1-6,6-1,0-3-4-2,0,1-2-3-3-3,1-2-1-7,0-3-4,0-3-2-3,2-4-5-5-3,0-1,2,2-1-1,1-2-1-1,2-4,1-1,6-3-1,0-2-2-1,2-1-2-2-2,1-1-1-2,1,0-1-1,0,2-1-4-2,1-4,8-4,5-5,4-1,2-4,3-1,1-2,1,0,1-2,5-3,1-1,4-1,8-5,2,1,4-3,2,1,0,1,4-1,3-3zM975,363l1,4,2-2,0,4,1-1-1-3,2,0,1,1-1,2,2,1,1-1,0,4,0-2,1,2,4,0-1,0,1,1-1,2,2,1-1,2,3,5,1,0-1,1-1-3-3,0,4,3-2,5-5-1-11-8-7-3-5,2-5-1,1-7-3,1-1-2,3-4,5,0,2,1,1-2,3,1,4-1,1,1,3-1-1-2zM791,454l2,3,3,0,0,1-1,1,2,4-2,1-1,2-4,1,1,3-2,0-2,3-2,0,0,1-1-1,0,1-1,0-1,3,0,4-2-1-1,1-2-4-1,2-1-1-1,0,0-1-2,0-2,2-1-2-1-2,2-4-2-2,1-1,6,0-2-2,1-4,4-4,2,1,3-2,1,1,2-2,2-1,0,1zM784,488l4,7,3,1,2-2,2,3-5,1-5-3-5,4,0-7,1-2,2,1zM893,450l2,0-2,1,0,2-2,0,0-3,1,2,0-1,1,0z",899,411,20,768,363,992,499);
+R("05","Canarias","Canarias","M114,768l1,0,0,2-5,3-5,5,0,4-3,5,0,2-5,7-7,1-9-18,3-2,4,1,10-2,8-8,5,1zM214,759l2,2,0,8-1,4,0,4-3,7-4,3-9,2-5,6-6-2-2,1,1-3,5,0,7-5,1-5,7-14,1-5zM146,788l0,6,2,3,0,2,1,1-1,1,0,3-2,3-6,2,0,1-5,0-5-5-2-4,1-5,5-3,0-4,8,0,2,2zM232,736l2,2-2,3,1,2-2,4-6,4-5,1-2,3-1-1-3,0,0-1,2-3,1-5,7-4,5,0zM37,754l2,1,4,0,2,5-2,3,1,6-4,5-7-15,1-3zM65,786l7,5,1,1-3,3-5,1-3-4,1-5zM36,805l2,2-3,4-1,4-3-3-5-1,0-2,5,0,2-3zM230,732l2,2-3,2z",94,785,8,26,732,234,815);
+R("06","Cantabria","Cantabria","M422,41l3,1,4,3,4,1,1,2-3,0-2,1,2,0,0,2,1-3,2,2,7,0,0,1,8,1,0,2,4,2,1,4-5,3-1-3-4,2-3-1-1,2-8,4,2,10-13-2-1-2-2-1-4,6-4,2-1,2-6-1,2,2-2,3-3-1-1,3-3,1-3,7,1,2,4-1-1,2,5-5,3,2-3,3-3-2,1,3-2,0,2,1-1,1,2,1,1-3,2,1,2,6-4,2-2-1-1,3-5,1-2-1,0-6-3,7-2,0-2-3-3,0-3-3,2-1,1,0,1-2-1-2-5,3-2-11-8-1-3-6-4-2-1,0-1,2-3-1-3,2-3-1-3,2-6,0-1-1,0-3-2,0,0-2-3-1-3-4,1-3-1-1,9-2,1-4-1-2,7-1,2-3,3,1,1,2,2-1,0-5-1-2,2-4,8,1,4-2,1,2,3,0,8-1,7-4,7,0,2-3,12-2,1,2-4,2,1,1-1,0,2,1-2,1,1,2,2-2-1-1,2-2,2,0-3-1,4,0z",382,73,21,331,41,454,112);
+R("07","Castilla y León","Castilla y León","M328,67l4,4-1,6,3,4,3,1,0,2,2,0,0,3,7,1,3-2,3,1,3-2,3,1,1-2,1,0,4,2,3,6,8,1,1,10,2,1,4-2,1,2-1,1-2,1-1,1,3,2,3,0,2,3,2-1,3-6,0,6,2,1,5-1,1-3,2,1,3-1,0-7-3-1-1,3-2-1,1-1-2-1,2,0-1-3,3,2,2-2,0-2-3-1-1,2-3,3,0-2-3,1-1-3,3-6,3-1,1-3,3,1,2-3-2-2,6,1,1-2,4-2,4-6,2,1,1,2,11,2,4-1,10-5,2,2,6,0,0,1-3,4,4,2-2,2,1,1,0,3-2,1,8,2,1,3,5,3-3,3-5,1-4-2,0-2-6-1-1,4-3,1,0,2,6,5-2-2,3-2,2,1,3-3,0,2-3,6,3,1-2,3,7-1,0,3,2,0,3,3,3,0,2,1,1,4,3,1-4,2-3-2-10,0,2,5-5,4,4,2-1,3,3,4-1,2,0,5-1-2,0-2-2,0,0,3,1,0,2,3-3,0,1,10-3,5,7,10,7,0,2,6,2,1,6-3,0-3,2-4,3,0,2,2-4,6,1,2,12,2,2-6,2-1,0-4,3,0,3-3,9,0,2,1,1,4,4-2,6,1,0,2-2,1,4,6-1,1,1,3,5,2,0-1,5,3,8-5,0,6,3,5-1,2-2,4,3,3,0,2,3,1-1,3-2,1,0,2-3,0-5,6-5,0,2,5-1,6,2,2,0,3,1,2-7,2-1-1,1-3-5-2-1,6-3,3-1,6,2,10,5,1,2,2-1,5,1,2-2,0-4-4-3,3-4-1-3,3-4,1-2-3-5,3-3-2-1-4-2,0-2-4-3,2-1-1,1-2-3-1,2-2,0-2-3,1-1-2-5-1,0-3-3,1-1,2-4-1-3-1,0-4-2-1-3,1-1,2-8,2-10-3-2,1-2,3-1,0,0-2-1,2-4,1-5-1,0-1,1,1-1,4-3,0-1,3-4,2-7,1-4,6-5,3-3,5-9,5-3,5,0,3-2,8-7-1-2,4-5,6,1,6-6,2-1-1-1-2-1,0,0,3,0,3-3,3,1,7-2,3,1,2-7,0-2,2,0,6-4,1-1-3-2,0,1,5-3,3,1,4-7,2-2-2-1-6-4,2-3-2-1,2,0,2-8,6,0,4-6,2-1-5-3,1-2,3-6,3-2,0-1-2-8,0-3-5,0-5,2-5-6,2-3,4-6,1-5-2,0-3-2,0-3-4-8,0,0-1,1-1-1-4-6,3-3,4-3-1-4-2,0-3-6-1,1-1,1-2-1,0,2-1-5-2,1-2-2,0-1-2-5-2-3,2-5,2-2,4-4,0-1,2-7,3-2,1,0,4-2,2-6,1-1,1-2-2-3,3-7-2-1-1,0-3,5-3,1-3-4-4-1-4,4-6,0-3-3-2,3-9-2-8,1-5-1-4,2,0-1-4-3-1-1-5-4-5-1-3,9,0,4-6-1-3,5-5,4-6,3,0,1-1,1,2,4-4,2,1,1-1,0-1,3-1,1-4,3-1-1-3,6,0-2-2,3-2-1-2,2-3,2,0,0-3,5-6-8-8-11-2-3,3-4-3,0-4-2-2,4-12-4-1,2-5-2-2-1-1-2,3-6,1-4-1-1-4-1-1-2,0-1,4-1,1-7,0-2-3-1,0-1-2,2-3-1-3-2,0-2-2,2-1,1-3,3-2,1-3,3-2,1-2,3-1,4,1-1-2,2-2,2-4,1-5-8-5,2-2-1-2,1-2-1-2-3,0-5-3-2,1-1,2-7-1,1-2-1-3,3-3-1-1,0-3,3-1-3-5,3-3,2,0,1-3,2,2,5-5,2-3-2-5,2-1,2,1-3-4,5,2,1,1,3-3,3,0,14,0,4-2,0-2-3-1,0-2,4,0,1-2,1,0,0-2,3-2,2,2,3,0,4,2,1-3,3,0,3,2,3-1,1-4,4,2,3-1,2,5,3,2,8,3,2-1,3-7,3-1,8,3,6,0,1-3,6,1,2-5,6,2,5-1,5-3,3,2,2-8,6,1,2-4z",330,199,98,171,67,553,363);
+R("08","Castilla-La Mancha","Castilla-La Mancha","M472,247l2,0,0,5,3,1,4,1,1-2,3-1,0,3,5,1,1,2,3-1,0,2-2,2,3,1-1,2,1,1,3-2,2,4,2,0,1,4,3,2,5-3,2,3,4-1,3-3,4,1,3-3,5,5,0-3,1-5,6-2,2,3,10,5,13,14,0,6,5,6,1,5-2,2,2,5-2,7,1,1-4,3-5-2-2,4,1,6-4,2-5,6,2,0,6,7-2,2,1,2,2-3,11,11,2-1,2,2,3-1-1,6,3,3-1,1,3,7,10,2,6-2,1,4-5,3,1,8-1,4-4,7,1,4-4,2-4-2-4,4-3,7-4,3,1,0,1,4-1,1,0,3-2,1,1,2,2,0-1,1,2,0-1,2,3,0,0,1-1,0,1,1,0,1,1-1,1,1,1-1,5,4,2-1,11,3-2,9-5,10-1,6,3,2,6,9,13-1,1,2,2,2,0,11-3,0,4,8-4,4-5,0-6-6,0-2-5-2-5,2-6,6-2-3-2,1-4,4,0,7-3,1,0,3,1,5,0,10-8,6-6,0-1-2,0-3-1-1-1,1-2-2-2,1,0,1-2-1,1,2-9,5-5,2-5-2-5,6-7,3-3,9-5,4-1,4-1,0-14-6,7-9,0-3,1-5,0-2-3-1,0-9-7-2,1-7-3-2-5,2-7-4-1,2-7,6-2-2-4,0-2,2-1,4-4-7-6,4-10-2-3-2-4,1,0,3-5,4-6-1-1-4-3,0-1,5-13-3-3,1-2,4-4,1-18-2-7-1-1,1,0,4-1,0-12-5-4-6-4-3-2,1-2-4-6-3,0-1-11-4-2-7-9-1,0-2-3-1,4-1,4-11,2-3,4,0,2-5-7-2-3-9,6,2,3-1,1-2-4-3,2-5,3-4,12,3-5-4-3-11,4-1,0-3,2-6-1-2-6,5-7,3-9-6-4-5-3-1-8-9,4-7,1-5-3-3,1-1-1-4-2,0-4,5-4-1,0-6,2-4-3-3-6,2,3-10,0-11,2-2,9,1,1,2,2,0,6-3,2-3,3-1,0,5,5-1,0-1,2,0,0-4,8-6,0-2,1-2,3,2,4-2,1,6,2,2,6-2,3,1,2-1,5-2,0-2,4-3,0-3,2,1,0,7,3,0,0,1,3-1,2-3,3,0,1-3,3,3,0,2,3,1,2-3,4,2,0,1,2,3,3-1,0,2,1-1,5,1,2,3,3-1,2,3,2,1,1-2,3,2,1-1,1,2,4,1-2,6-5,2-1,4-2,0,1,2-2-1,0,2-1,0,0-2-1,2-2,0-1,2-1-1-3,1,1,2,4,2,5-5,8-2,0-3,3-2,5-1,1-2,8,1,1-2,0-2,3,0,5,3,5-1,2-3,1,2,5,0,3-3-4-4,1-2,2,0-3-10,0-2-2,1-3,4-2-2,1-5,3-4-1-1,2-4-2-3-3,0,0-7-2-2-5,0,1-3-3-3,0-1-1-2,2-2-2,1-4-5-1,2-4-2,2-3-1-1,0-2-1-2-3-1,2-3,0-4,3-1-2-3,1,0,2-8,2-1-3-4,1-3-5-2-3-6,5-2,1-3,3,0,1-4-1-1,0,1,5,1,4-1,1-2,0,2,1,0,2-3,2-1,10,3,8-2,1-2z",498,436,73,291,247,615,557);
+R("09","Cataluña","Cataluña","M732,103l10,3,5,3,3-1,1,1,7,0,6,8,5-2,2,1,7,0,0,1,3,2-1,1,2,2,2,5-1,2,2,1-3,3,3,0,1,2-3,3,1,1,1,3,7,1,1-3,1,1,2-2,4,0,1-3,2,1,2-1,0,1,8,1,4,3,3,0,2,6,4,4,5-2,4-5,4,0,4-2,13,4,0,2,3,3,4,1,3-2,7,1-2-4,2,0,0-2,6-2,1,2,5-5,6,0,2-2,1,2,5-1,4,4,6-1-2,4,2,1-1,2,3,3,2-2,1,2,2-1,4,2-3,2,1,2-2-1,1,2-2,2,1,1-3-1-1,1-4-3-3,6,0,7,4,2,3,4-1,5,2,6-4,8-3,2-2,0-4,6-5,2-3,4-8,3-4,3-16,7-13,8-7,3-5,7-2,5,1-4-5,8-13,3-15,5-16,3-8,4-7,0-6,4,2-2-3,1-2,4-4-2-9,3-9,9-9,12-3,2,3,3,3,0-4-2,3,0,4,5,3,0,0,4-8,5-6,8-4,0-2-2,4,0,1-1,4,0,2-4-10,1,0,1-1,0-4,4-1,4-5-2-1-2,0-1-3-2-8-3-1-3,1-2-2-2-1,0-1-3-2,1-3-2,1,1,0-2,4-1,0-2,4-3-3-6,4-8-3-4,2-1-5-2,1-1-1-2-1-1,0-4,1-1,2,1,1-2,3,0,2-7,4-1,0-4-2-5,1-2-3-4,2-5-1-3,4-1,4-5-2-5-5,0,0-3-2-3,0-2,4-5,1,0,0-2,5-1,1-3,3-2,2,0,0-3,2,0,2-2-1-1,0-3,1,0-3-2,2-3,1,1,1-3,1,0,1,1,1-2-1-2,4-8,0-4,1-1-1-3,5-12-2-1,2-2-4-1,2-2-4-10,4-1-2-2,2-1,2-7-5-2,0-3-3-2,1-1,0-3-2-3,2-2-2,0,2-2-1-4z",787,200,58,692,103,920,322);
+R("10","Comunidad Valenciana","C. Valenciana","M669,297l1,0,1,3,5,3,6,0,0,3,2,0,5-3,2,1,6-2,1,3,1,0,2,2-1,2,1,3,8,3,3,2,0,3,6,2-3,6-4,6-1,4-9,10-2,4-5,3-3,9-7,4-4,11-8,10-5,9-2,7,0-1-3,3-4,9-1,6,2,3-2-3,1,2-2,1,2,0-2,0,2,7,7,16-2,1,0,3,4,9,3,5-1,0,1,0,3,5,6,6,11,3-2,0,7,4-1,1,0,2,3,0,0,3-3,2-3,3-3,1-2,3,1,1-3-1-1,1-4,0-3,5,1,1-4,4-3-1-2,2-10,3-5,5-2,3,0,4-3-1-3,3,1-1-2,1-1,3,1,9-8,3-2,4-1,14-3,1-1,6-3,1,0,5-2,0-3-2-5-5-9-15-1-6,3-5,2-8-2-4-7-2,0-2,1-6-1-1,5-5,0-3,1-5-1-7,4,0,4-4-4-8,3,0,0-11-2-2-1-2-13,1-6-9-3-2,1-6,5-10,2-8-4-2-1,1-6-3-2,1-5-4-1,1-1-1-1,1,0-1-1-1,1,0,0-1-2,1,1-2-2,1,1-2-1,0,0-1-2,0-1-2,2-1,0-3,1-1-1-4-1,0,4-3,3-7,4-4,4,2,3-2,0-4,4-7,1-4,0-9,4-2,2,1,1-1,8-1,5,2,1,3,0,5,1,2,2,1,5-4-3-4,0-5,4-2,2-4,5,0,4-3,1,1-1-3,4-4,2-10,4,2,5-2,3-2-1-2,0-2,2,1,2-4,4-2,0-2-5-5,6-3-1-3-1-1,0-9-5,0-1-5,4-2,1,2,5-3,1-6,2-2z",623,420,31,570,297,718,574);
+R("11","Extremadura","Extremadura","M232,326l5,2,1,2,2,0-1,2,5,2-2,1,1,0-1,2-1,1,6,1,1,4,5,2,1,0,3-4,6-3,1,4-1,1,0,1,8,0,3,4,2,0,0,3,5,2,6-1,3-4,6-2-2,5,0,5,2,4-2,2,0,11-3,10,6-2,3,3-2,4,0,6,4,1,4-5,2,0,1,4-1,1,3,3-2,7-3,4,18,19,6,3,7-3,6-5,1,2-2,6,0,3-4,1,3,11,5,3-12-2-3,4-2,5,4,3-1,2-3,1-6-2,3,9,7,2-2,5-4,0-6,14-8,3-6-1,1,3-1,1,0,1-2,0,0,1-1,0-5,4-1,3-4-1-2,3,1,1-2,0-1,3-4,3,0,2-3,0-4,3-1,4,2,2-1,3,2,2,2,7-1,7-3,1-1,2-3-1-6,6-1-1-1-4,3-2,0-2,1,2-1-3-2-1-2,1-7,1-2,2,0,2-3,2,1,4-2,2-1,5-12,1-5,4-1-2-7-2-4-2-1-4-3-1-3,0,0,1-2,4-5-2-3,0,1-3-3-4-8,1-3-1,0-1-3,0,1-6-4-1-6-2,0-1-3,1-2,0-2,2-2,0-2,1-4-6,0-4-2,0-8-13-4-2,3-4-2,0,2-6,4-7-2-2,1-8,9-8,3-1,2-3,2-1-1-4,7-11-3-7-3-2-5,2-3-1,1-6-8-3,0-5,1-2-6-5-1-5,2-7-6-3-1-4-3,0-2-4-2-1-4-7,15,2,6-2,8,1,9-2,3-9-1-4,6-6,0-4,2-2,0-4,1-3-5-9-4,0-1-2-2-5,2-4,3-1,1-2,6-1,2,2,6,1,3-3,2,2,1-1,6-1,2-2,0-4,2-1,7-3,1-2,4,0,2-4,5-2z",247,446,69,137,326,346,565);
+R("12","Galicia","Galicia","M127,15l2,1-3,4,1,1,1-2,3,0,0,2,2,1-1,3,1,2,0-2,2-1-1-2,2,1,0-2,3-1,0,2,4-1,0,1-1,1,1-1,1,2,1-1,6,3,4,8,4,1-2,1,1,2,1-2,15,2-1,6-3,3-1,2-5,0-1,3,4,2,0,4,2,3,3,0,0,5,3,3,1-1,0,2,3,0-1,4,1,3,6-2,1-4,3,5-3,5-4,1-1-1-2,3,0,2-1-1-1,2,2,3,1-4,3,4,3,1,2,2,0,3,1,1-2,0,3,4-2-1-2,1,2,5-2,3-5,5-2-2-1,3-2,0-3,3,3,5-3,1,0,3,1,1-3,3,1,3-1,2,7,1,1-2,2-1,5,3,3,0,1,2-1,2,1,2-2,2,8,5-1,5-2,4-2,2,1,2-4-1-3,1-1,2-3,2-1,3-3,2-1,3-2,1,2,2,2,0,1,3-3,7-5,0-1-2-4-2-2,1-1,4,1,2-2,4-8,3-4-1-4,4,0-2-2-3-4,0-1,2-7,1,2-5-5,0-3-2-10,2,0,2-3,1-1-1,0-6-1,1-1,4-4,0-3,4-5,2-5-1-1-5-2,0-1-4,4-6,5-3,0-2-1-3-1-1-5,1-1-8-9,5,0,1-14,1-3,2-5,1-2,4-6,4-1,2-8,7-2-23,3-2,2,1,0-2-2-1,2,0,1-3,2-2,1-2,4-1,4-4,3-1-1-2,1-3-1-1-1,1,1,2-2,1,0,2-4,1-1-1-5,4-4-1-1,1,1-6,2,3,1,0-2-6,3,2,3-2,1-3,6-5-2,1-1-2-5,5-3-1-2,1-3-3,0-4-2,0-1,1-1-1,0-2,3,0,0-1,2-1,1,3-1,2,1-1,2,1,0-3,1-2-1-1,1-1-1,1-1-4,1,0-1-1,3-1,1-2,1,1-1-2,4-7-1,3-4,1-2,0,1-2-2-2,0,2-1,0-1,2,2,1-1,0,0,2-3,0,2-2-2-1-3,3,1,2-5,2,0,4-4,1,1-5-4-1,3-6,1-5,3-4,3-1,2-4,1,0,0-2,2,0,0-2-1,2-1-1,0,2-2-1-2,3-1-1,0,1-3,0,0-2-3,1,1,2-3,3-4-6,2-1,1-2-3-4,1-3-2,0-1-3-1-1,0,3-3-2,0,1-3,1,0,4-1-1,1-2-2-1,3-8-2-1-1-4,3,1,0-4,2,0,1-2,2,2,1-2,1-4-2,3-2-3,2-1,1-3,1,1,2-1,4,1,3-1,1-4,2,2,1-1,3,0-1-3-3-2,3-1,2,1,1-1,0-3,4,0,1-2,4,4,5,1,8-3,5,1,2-2,1-3,3,0,1-2,2,2,1-2,1,2-2,0,2,1,0,1,2,0,1-3-1-1,3-2,7,7-1-5,4-3-4-1-2,1-4-3,4-2,4,1,2-2,2-3-4,3-3,1,0-2-2,2-5,1,1-4-1-1,3-2-2-3,5,1,5-4,0-2,2,0,5-4,1,2,2-1-2-1,1-4,2-1,2,1,4-4,2,0,1-2,3,0,0,3,1,3-2-2,1,2-2,2,2,1-3,0,4,0-1-3,2-1,0,2,2,0-1-1,1-2,6-2z",114,113,59,11,15,196,201);
+R("13","Comunidad de Madrid","Madrid","M426,262l3,6,5,2-1,3,3,4-2,1-2,8-1,0,2,3-3,1,0,4-2,3,3,1,1,2,0,2,1,1-2,3,4,2,1-2,4,5,2-1-2,2,1,2,0,1,3,3-1,3,3-1,4,3,0,7,3,0,2,3-2,4,1,1-3,4-1,6,2,1,1-2,3-3,1,1,3,11-2,0-1,2,3,3,0,2-4,3-3-1-1-2-2,3-5,1-4-3-4,0,0,2-1,2-8-1-1,2-5,1-3,2,0,3-8,2-4,5-5-2-1-2,3-1,1,1,1-2,2,0,1-2,0,2,1,0,0-2,2,1-1-2,2,0,1-4,5-2,2-6-4-1-1-2-1,1-3-2-1,2-2-1-2-3-3,1-2-3-5-1-1,1,0-2-3,1-2-3,0-1-4-2-2,3-3-1,0-2-3-3-1,3-3,0-2,3-3,1,0-1-3,0,0-7-2-1,0,3-4,3,0,2-5,2-2,1-3,0,1-2-1-3,3-3-1-5,2,0,1,3,4-1,0-6,2-2,7,0-1-2,2-3-1-7,3-3,0-3,0-3,1,0,1,2,1,1,6-2-1-6,5-6,2-4,7,1,2-8,0-3,3-5,9-5,3-5,5-3,4-6z",409,325,28,351,262,460,382);
+R("14","Región de Murcia","Murcia","M598,489l2,1,0,2,7,6,1,7-1,5,0,3-5,5,1,1-1,8,7,2,2,4-2,8-3,5,1,6,9,15,5,5,5,2,0,2,0,3-1-3-2,1,0,3-3,3-1,3,4,5,5,3,1-2-2-1,0-4,0-4,1,0-2-3,1,0,2,4-1-1-1,1,1,6,3,4-3,3-7,2-4,0-3,2-3,0,0-1,1,0-3-3,1,1-3,1-4-1-2,2-2,1,1,2-4-1,0-2-3-1-2,0-1,2-5-1-5,6-5,2-2,6-2-1-8,5-8-6-5-1,0,2-2-2-12-21,1-5-1-5,2-8-1-1-2,1-6-1-1-2-4,1-5-5-4-6-3-2,1-4,5-4,3-9,7-3,5-6,5,2,5-2,9-5-1-2,2,1,0-1,2-1,4,2,0,3,1,2,6,0,2-1,6-5,0-10-1-5,0-3,3-1,0-7,2-2,4-3,2,3,6-6,5-2z",575,564,34,512,488,631,618);
+R("15","Comunidad Foral de Navarra","Navarra","M561,60l3,1-1,2,2,3,2,0,1-4,2,0,7,2,2,0,2,1,0,6-1,2-1,4-5,4,3,4,6,2,2-8,4-1-3,5,4,2,3-1,5,3,0,2,2-2,3,2,5,1,4,4,3-1,7,1,4-2,2,5-4,0-3,2,1,3-3,2,0,5-1,3-2,0,0,1-2,0-2,3-6,1-1,6-7-1-1,4-1,0,1,1-3,2,0,3-5,0-2,3,2,3-5,5-1,5,2,2-5,6,0,2-2,5,2,3,0,5,2,2,1,3,3,1,1,2-9,12-4-1-6,1-7-4-4,0-4-3-5,0-4-3-1-5,6-7,3,1,3-1,2,2,3-2-2-2,2-2-2,0-2-2-5-1-4-3-1,1,0-4-3-1-1-2-3-1-2-3-7,2,1-2-3-3,0-2-4,1-7-4-1-2-1,1-2-1-1,2-1-1-3-1-2-4,2,0,0-8-2-1-2,4-1-2-2,0,0-2,6-5,2,1,0,2,7-2-1-2-1-1-1-4,1-1,4-1-2-4,4-5-2-5,1,0,0-3,2-2,2,1,5,0,2-3,4-1,0-2-1-2,2-2,0-2,5-3,4-3-2-2,1-7,2,2,1-2,1,1,4-3,1-4z",557,118,34,501,60,628,191);
+R("16","País Vasco","País Vasco","M482,46l1,3,3,2,4-1,2,2,8,2,3,4,8,3,11-1,1,2,4,0,7-3,3,1,2-2,3,0,4-4,5-2,1,4,3,2,1,4-4,0-1,4-4,3-1-1-1,0,0,2-2-2-1,7,2,2-4,3-5,3,0,2-2,2,1,2,0,2-4,1-2,3-5,0-1-1-2,2-1,3-1,0,2,6-4,4,2,4-4,1-1,1,1,4,1,1,1,2-7,2,0-2-2-1-5,5-2-1,1,3,2,0,1,2,2-4,2,1,0,8-2,0,0,2-7,0,1-3-2,3,0,1-2-1-2,2-1-3-3,2-2-4-2,1,1-8-6-2-1,4-3,2-1-2,1-1,1-2-2,0,0-2-4-2-1-4-2-1-3,0-3-3-2,0,0-3-7,1,2-3-3-1,3-6,0-2-3,3-2-1-3,2,2,2-6-5,0-2,3-1,1-4,6,1,0,2,4,2,5-1,3-3-5-3-1-3-8-2,2-1,0-3-1-1,2-2-4-2,3-4,0-1-6,0-2-2-12,6-2-10,8-4,1-2,3,1,4-2,1,3,4-2,0-5,3,0,2-2-1,1,2,1,2,0-2,0,3,1-1,0,2,2,1-1-2-1,2,0-2-3,5-4,1,1,0-3,10,1z",494,85,28,432,46,556,139);
+R("17","La Rioja","La Rioja","M465,123l3,0,3,2,4-2,1,3,2,0-1,2-1,1,1,2,3-2,1-4,2,0,4,2-1,8,2-1,2,4,3-2,0,3,3-2,2,1,0-1,2-3-1,3,8,0,5,4,1-2,2,1,1-1,1,2,7,4,4-1,0,2,3,3-1,2,1,0,4-2,4,1,0,2,3,1,1,2,3,1,0,4,1-1,4,3,5,1,2,2,1,0-1,2,2,2-3,2-2-2-3,1-3-1-6,9,1,3,3,2,0,3-8,5-5-3,0,1-6-2,0-3,1-1-4-6,2-1,0-2-8,0-2,1-1-4-2-1-9,0-3,3-3,0,0,4-2,1-2,6-12-2-1-2,4-6-2-2-5,1,0,6-7,3-1-1-2-6-7,0-7-10,3-5-1-10,3,0-2-3-1,0,0-3,2,0,0,2,1,2,0-5,1-2-3-4,1-3-4-2,5-4-2-5z",478,153,19,455,123,560,191);
+const COLORS = ["#8fe3a8","#ffd166","#a0c4ff","#ffadad","#d0b3f0","#8be3e8","#f6e96b","#ffb8e6","#b5e48c",
+"#ffc28a","#9fd8ff","#e8b4bc","#c3f0ca","#f9dc8c","#c5c9ff","#a8e6cf","#ffcfa3"];
+const OPTIONS = 5;
+const SVGNS = "http://www.w3.org/2000/svg";
+const G = id => document.getElementById(id);
+const byId = {};
+MAP.regions.forEach((r, i) => { r.color = COLORS[i % COLORS.length]; byId[r.id] = r; });
+const TOTAL = MAP.regions.length;
+const els = {};
+const gRegions = G("regions"), gLabels = G("labels"), ping = G("ping");
+MAP.regions.forEach(r => {
+const p = document.createElementNS(SVGNS, "path");
+p.setAttribute("d", r.d);
+p.setAttribute("class", "region");
+p.dataset.id = r.id;
+p.style.setProperty("--c", r.color);
+gRegions.appendChild(p);
+els[r.id] = p;
+});
+MAP.cities.forEach(c => {
+const dot = document.createElementNS(SVGNS, "circle");
+dot.setAttribute("cx", c.x); dot.setAttribute("cy", c.y); dot.setAttribute("r", 4.5);
+dot.setAttribute("class", "city");
+const t = document.createElementNS(SVGNS, "text");
+t.setAttribute("x", c.x + 9); t.setAttribute("y", c.y + 4.5);
+t.setAttribute("class", "citylabel");
+t.textContent = c.name;
+G("cities").append(dot, t);
+});
+function isIslands(r) { return r.id === "04" || r.id === "05"; }
+function labelPos(r) {
+if (r.id === "04") return [(r.bbox[0] + r.bbox[2]) / 2, r.bbox[3] + 20];
+if (r.id === "05") return [130, 716];
+return [r.lx, r.ly];
+}
+function addLabel(r) {
+const t = document.createElementNS(SVGNS, "text");
+const [x, y] = labelPos(r);
+t.setAttribute("x", x); t.setAttribute("y", y);
+t.setAttribute("class", "label");
+t.dataset.id = r.id;
+t.textContent = r.short;
+gLabels.appendChild(t);
+}
+function removeLabel(id) {
+const t = gLabels.querySelector('[data-id="' + id + '"]');
+if (t) t.remove();
+}
+function shuffle(a) {
+a = a.slice();
+for (let i = a.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[a[i], a[j]] = [a[j], a[i]];
+}
+return a;
+}
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+let actx = null, muted = false;
+function tone(freqs, dur) {
+if (muted) return;
+try {
+actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+if (actx.state === "suspended") actx.resume();
+const t0 = actx.currentTime;
+freqs.forEach((f, i) => {
+const o = actx.createOscillator(), g = actx.createGain();
+const t = t0 + i * dur;
+o.type = "triangle"; o.frequency.value = f;
+g.gain.setValueAtTime(0.0001, t);
+g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+o.connect(g); g.connect(actx.destination);
+o.start(t); o.stop(t + dur + 0.03);
+});
+} catch (e) { /* no sound available */ }
+}
+G("mute").addEventListener("click", () => {
+muted = !muted;
+G("mute").textContent = muted ? "🔇" : "🔊";
+});
+let queue = [], idx = 0, missed = [], target = null, firstTry = true, locked = true;
+let round = 1, firstRoundRight = 0;
+function newGame() {
+round = 1; firstRoundRight = 0;
+MAP.regions.forEach(r => { els[r.id].classList.remove("done", "target"); });
+gLabels.textContent = "";
+startRound(shuffle(MAP.regions.map(r => r.id)));
+}
+function startRound(ids) {
+queue = ids; idx = 0; missed = [];
+const dots = G("dots");
+dots.textContent = "";
+queue.forEach(() => { const d = document.createElement("span"); d.className = "dot"; dots.appendChild(d); });
+showStage();
+}
+function showStage() {
+target = byId[queue[idx]];
+firstTry = true; locked = false;
+G("counter").textContent = (idx + 1) + " / " + queue.length;
+G("dots").children[idx].classList.add("now");
+setFeedback("", "");
+const el = els[target.id];
+el.classList.remove("done");
+el.classList.add("target");
+gRegions.appendChild(el);
+removeLabel(target.id);
+let cx, cy, rad;
+if (isIslands(target)) {
+const b = target.bbox;
+cx = (b[0] + b[2]) / 2; cy = (b[1] + b[3]) / 2;
+rad = Math.max(b[2] - b[0], b[3] - b[1]) / 2 + 6;
+} else {
+cx = target.lx; cy = target.ly; rad = Math.max(16, Math.min(target.r, 34));
+}
+ping.setAttribute("cx", cx); ping.setAttribute("cy", cy); ping.setAttribute("r", rad);
+ping.setAttribute("visibility", "visible");
+const others = shuffle(MAP.regions.filter(r => r.id !== target.id)).slice(0, OPTIONS - 1);
+const opts = shuffle([target, ...others]);
+const box = G("answers");
+box.textContent = "";
+opts.forEach(r => {
+const b = document.createElement("button");
+b.type = "button"; b.className = "answer"; b.dataset.id = r.id;
+b.textContent = r.name;
+b.addEventListener("click", () => choose(b, r.id));
+box.appendChild(b);
+});
+}
+function setFeedback(text, cls) {
+const f = G("feedback");
+f.textContent = text;
+f.className = "feedback" + (cls ? " " + cls : "");
+}
+function choose(btn, id) {
+if (locked || btn.disabled) return;
+const dot = G("dots").children[idx];
+if (id === target.id) {
+locked = true;
+btn.classList.add("ok");
+const el = els[target.id];
+el.classList.remove("target");
+el.classList.add("done");
+ping.setAttribute("visibility", "hidden");
+addLabel(target);
+dot.classList.remove("now");
+dot.classList.add(firstTry ? "ok" : "miss");
+if (firstTry && round === 1) firstRoundRight++;
+setFeedback(pick(["¡Muy bien!", "¡Correcto!", "¡Genial!", "¡Eso es!"]) + " Es " + target.name + ".", "ok");
+tone([660, 880], 0.11);
+setTimeout(next, 1100);
+} else {
+if (firstTry) missed.push(target.id);
+firstTry = false;
+btn.classList.add("bad");
+btn.disabled = true;
+setFeedback("¡Casi! Prueba otra vez.", "bad");
+tone([200], 0.2);
+}
+}
+function next() {
+idx++;
+if (idx < queue.length) { showStage(); return; }
+if (missed.length) {
+const n = missed.length;
+const again = shuffle(missed);
+let text;
+if (round === 1) {
+text = "Has acertado " + firstRoundRight + " de " + TOTAL + " a la primera. " +
+(n === 1 ? "Vamos a repasar la que falta." : "Vamos a repasar las " + n + " que faltan.");
+} else {
+text = n === 1 ? "¡Ya casi! Solo queda una por repasar." : "¡Ya casi! Quedan " + n + " por repasar.";
+}
+round++;
+showOverlay("💪", "¡Buen trabajo!", text, "¡Vamos!", () => {
+again.forEach(id => { els[id].classList.remove("done"); removeLabel(id); });
+startRound(again);
+});
+} else {
+win();
+}
+}
+function win() {
+G("counter").textContent = TOTAL + " / " + TOTAL;
+tone([523, 659, 784, 1047], 0.14);
+confetti();
+const perfect = round === 1;
+showOverlay("🏆", "¡Has ganado!",
+perfect ? "¡Perfecto! Has acertado las " + TOTAL + " comunidades autónomas a la primera."
+: "¡Ya te sabes las " + TOTAL + " comunidades autónomas de España!",
+"Jugar otra vez", () => { G("confetti").hidden = true; newGame(); });
+}
+function showOverlay(icon, title, text, btnText, onGo) {
+G("ovIcon").textContent = icon;
+G("ovTitle").textContent = title;
+G("ovText").textContent = text;
+const b = G("ovBtn");
+b.textContent = btnText;
+b.onclick = () => { G("overlay").hidden = true; onGo(); };
+G("overlay").hidden = false;
+b.focus({ preventScroll: true });
+}
+function confetti() {
+const box = G("confetti");
+box.textContent = "";
+box.hidden = false;
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+for (let i = 0; i < 110; i++) {
+const c = document.createElement("i");
+c.style.left = Math.random() * 100 + "%";
+c.style.background = pick(["#ff7a00", "#ffd166", "#2fbf71", "#ef476f", "#3a86ff", "#c77dff"]);
+c.style.animationDuration = (2.2 + Math.random() * 2.6) + "s";
+c.style.animationDelay = (Math.random() * 1.6) + "s";
+box.appendChild(c);
+}
+}
+G("ovBtn").onclick = () => { G("overlay").hidden = true; tone([523, 784], 0.1); newGame(); };
+</script>
+</body>
+</html>
