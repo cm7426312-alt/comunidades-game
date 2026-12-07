@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#bfe9ff">
-<title>Spain's autonomous communities</title>
+<title>Casper's autonomous communities game</title>
 <style>
 :root {
 --ink: #1d3557;
@@ -23,6 +23,11 @@ color: var(--ink);
 -webkit-tap-highlight-color: transparent;
 touch-action: manipulation;
 -webkit-user-select: none; user-select: none;
+}
+body::before {
+content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+background: url(casper.jpg) 18% 40% / cover no-repeat;
+opacity: .26;
 }
 .app {
 min-height: 100vh; min-height: 100dvh;
@@ -138,7 +143,7 @@ animation: fall linear forwards;
 <body>
 <div class="app">
 <header>
-<h1>🗺️ Spain's autonomous communities</h1>
+<h1>🐶 Casper's autonomous communities game</h1>
 <span class="counter" id="counter" aria-label="Progress">1 / 17</span>
 <button class="iconbtn" id="mute" type="button" aria-label="Sound">🔊</button>
 </header>
@@ -161,8 +166,8 @@ animation: fall linear forwards;
 </div>
 <div class="overlay" id="overlay">
 <div class="card">
-<div class="big" id="ovIcon">🗺️</div>
-<h2 id="ovTitle">Spain's autonomous communities</h2>
+<div class="big" id="ovIcon">🐶</div>
+<h2 id="ovTitle">Casper's autonomous communities game</h2>
 <p id="ovText">Look at the community flashing on the map and pick its name from the list. Get all 17 right to win!</p>
 <button class="go" id="ovBtn" type="button">Start!</button>
 </div>
